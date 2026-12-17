@@ -155,3 +155,8 @@ run-if = [
 run-if = [
   "buildapp == 'browser'", # browser specific
 ]
+
+["test_felt_browser_private_browsing_availability.py"]
+run-if = [
+  "buildapp == 'browser'", # browser specific
+]

@@ -234,6 +234,11 @@ class ConsoleHttpHandler(LocalHttpRequestHandler):
                     "BlockAboutConfig": self.server.policy_block_about_config.value == 1
                 })
 
+            if self.server.policy_private_browsing_availability.value >= 0:
+                policy_content.update({
+                    "PrivateBrowsingModeAvailability": self.server.policy_private_browsing_availability.value
+                })
+
             if self.server.policy_access_connector.value == 1:
                 policy_content.update({
                     "AccessConnector": {
@@ -539,6 +544,7 @@ def serve(
     login_location=None,
     policy_block_about_config=None,
     policy_extensions=None,
+    policy_private_browsing_availability=None,
     policy_access_token=None,
     policy_refresh_token=None,
     policy_access_connector=None,
@@ -565,6 +571,10 @@ def serve(
         httpd.policy_block_about_config = policy_block_about_config
     if policy_extensions is not None:
         httpd.policy_extensions = policy_extensions
+    if policy_private_browsing_availability is not None:
+        httpd.policy_private_browsing_availability = (
+            policy_private_browsing_availability
+        )
     if policy_access_token:
         httpd.policy_access_token = policy_access_token
     if policy_access_connector:
@@ -682,6 +692,7 @@ class FeltTestsBase(ConsoleSSOPortMixin, EnterpriseTestsBase):
         self.policy_block_about_config = Value("b", 1)
         self.policy_access_connector = Value("b", 0)
         self.policy_extensions = Value("B", 0)
+        self.policy_private_browsing_availability = Value("b", -1)
         self.policies_fail_request = Value("B", 0)
         """
         TODO: Behavior is not yet clearly defined
@@ -702,6 +713,7 @@ class FeltTestsBase(ConsoleSSOPortMixin, EnterpriseTestsBase):
                 login_location=self.login_location,
                 policy_block_about_config=self.policy_block_about_config,
                 policy_extensions=self.policy_extensions,
+                policy_private_browsing_availability=self.policy_private_browsing_availability,
                 policy_access_token=self.policy_access_token,
                 policy_access_connector=self.policy_access_connector,
                 policy_refresh_token=self.policy_refresh_token,

@@ -14,9 +14,9 @@
 #include "mozilla/dom/quota/IPCStreamCipherStrategy.h"
 #include "mozilla/security/lockstore/lockstore_ffi_generated.h"
 #include "mozilla/security/lockstore/ProfileKek.h"
+#include "mozilla/EnterpriseRole.h"
 #if defined(MOZ_ENTERPRISE)
 #  include "mozilla/security/lockstore/ProfileKekStartup.h"
-#  include "mozilla/toolkit/components/felt/felt.h"
 #endif
 #include "ScopedNSSTypes.h"
 #include "nsNSSComponent.h"
@@ -268,13 +268,7 @@ nsresult EnsureKeystoreAndKekLocked(const nsACString& aProfilePathUtf8) {
   }
 
   if (sKekRef.IsEmpty()) {
-    const bool isFeltSpawnedBrowser =
-#if defined(MOZ_ENTERPRISE)
-        is_felt_browser()
-#else
-        false
-#endif
-        ;
+    const bool isFeltSpawnedBrowser = EnterpriseRole::IsManagedApplication();
 
     if (isFeltSpawnedBrowser) {
 #if defined(MOZ_ENTERPRISE)

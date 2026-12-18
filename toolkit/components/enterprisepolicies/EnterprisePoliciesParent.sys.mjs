@@ -23,6 +23,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   setInterval: "resource://gre/modules/Timer.sys.mjs",
   ConsoleClient:
     "moz-src:///toolkit/components/enterprise/modules/ConsoleClient.sys.mjs",
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   RelaunchEnforcer:
     "moz-src:///toolkit/components/enterprise/modules/RelaunchEnforcer.sys.mjs",
   SitePolicyUtils: "resource://gre/modules/SitePolicyUtils.sys.mjs",
@@ -321,7 +322,7 @@ EnterprisePoliciesManager.prototype = {
   _isRemotePoliciesSupported() {
     return (
       AppConstants.MOZ_ENTERPRISE &&
-      (Services.felt.isFeltBrowser() ||
+      (lazy.EnterpriseRole.isManagedApplication ||
         Services.prefs.getBoolPref(PREF_REMOTE_POLICIES_ENABLED, false))
     );
   },
@@ -390,7 +391,7 @@ EnterprisePoliciesManager.prototype = {
         // under Felt, which fetched from this console just before launching
         // Firefox, so a failure here should be rare.
         lazy.initiateShutdown();
-      } else if (AppConstants.MOZ_ENTERPRISE && Services.felt.isFeltBrowser()) {
+      } else if (lazy.EnterpriseRole.isManagedApplication) {
         // A managed (felt) browser that cannot finish policy initialization
         // fails closed rather than run unmanaged. Otherwise log and continue.
         lazy.log.error(
@@ -1871,7 +1872,7 @@ class RemotePoliciesProvider extends PoliciesProvider {
    * @returns {object|null} the parsed response, or null to fetch it instead
    */
   takeFeltStartupPolicies() {
-    if (!Services.felt.isFeltBrowser()) {
+    if (!lazy.EnterpriseRole.isManagedApplication) {
       return null;
     }
     const json = Services.felt.takeStartupPolicies();

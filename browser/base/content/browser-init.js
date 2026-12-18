@@ -281,7 +281,7 @@ var gBrowserInit = {
 
     // Windows opened when running as Felt should not allow the user to escape
     // hence remove toolbar, location bar, menubar
-    if (AppConstants.MOZ_ENTERPRISE && Services.felt?.isFeltUI()) {
+    if (EnterpriseRole.isLauncher) {
       [
         "tabbrowser-tabs",
         "toolbar-menubar",

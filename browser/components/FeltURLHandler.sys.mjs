@@ -15,6 +15,7 @@ ChromeUtils.defineLazyGetter(
 );
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   FeltStorage: "moz-src:///toolkit/components/felt/FeltStorage.sys.mjs",
 });
 
@@ -85,7 +86,7 @@ export const gFeltPendingURLs = {
   _writeQueued: false,
 
   async init() {
-    if (!Services.felt?.isFeltUI()) {
+    if (!lazy.EnterpriseRole.isLauncher) {
       throw new Error("The Felt URL queue is only used in the Felt UI process");
     }
     if (this._ready) {
@@ -171,7 +172,7 @@ export const gFeltPendingURLs = {
   },
 
   push(payload) {
-    if (!Services.felt?.isFeltUI()) {
+    if (!lazy.EnterpriseRole.isLauncher) {
       throw new Error("The Felt URL queue is only used in the Felt UI process");
     }
     const rv = this._pendingURLs.push(payload);
@@ -184,7 +185,7 @@ export const gFeltPendingURLs = {
   },
 
   clear() {
-    if (!Services.felt?.isFeltUI()) {
+    if (!lazy.EnterpriseRole.isLauncher) {
       throw new Error("The Felt URL queue is only used in the Felt UI process");
     }
     this._pendingURLs = [];
@@ -197,7 +198,7 @@ export const gFeltPendingURLs = {
   },
 };
 
-if (Services.felt?.isFeltUI()) {
+if (lazy.EnterpriseRole.isLauncher) {
   gFeltPendingURLs.init().catch(error => {
     console.error(`Failed to initialize Felt pending URL storage: ${error}`);
   });

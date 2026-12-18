@@ -17,6 +17,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   ChromeWindowListener:
     "chrome://remote/content/shared/listeners/ChromeWindowListener.sys.mjs",
   DebounceCallback: "chrome://remote/content/shared/Sync.sys.mjs",
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   error: "chrome://remote/content/shared/webdriver/Errors.sys.mjs",
   EventPromise: "chrome://remote/content/shared/Sync.sys.mjs",
   Log: "chrome://remote/content/shared/Log.sys.mjs",
@@ -411,7 +412,7 @@ class WindowManager {
     switch (lazy.AppInfo.name) {
       case "Firefox": {
         if (lazy.AppInfo.isFirefoxEnterprise) {
-          if (Services.felt.isFeltUI()) {
+          if (lazy.EnterpriseRole.isLauncher) {
             throw new lazy.error.UnsupportedOperationError(
               `openWindow() not supported in ${lazy.AppInfo.name}`
             );

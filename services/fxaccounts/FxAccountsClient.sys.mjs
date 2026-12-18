@@ -10,6 +10,9 @@ import { CryptoUtils } from "moz-src:///services/crypto/modules/utils.sys.mjs";
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 const lazy = {};
+ChromeUtils.defineESModuleGetters(lazy, {
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
+});
 if (AppConstants.MOZ_ENTERPRISE) {
   ChromeUtils.defineESModuleGetters(lazy, {
     ConsoleClient:
@@ -813,7 +816,7 @@ FxAccountsClient.prototype = {
         method,
         credentials,
         jsonPayload,
-        AppConstants.MOZ_ENTERPRISE && Services.felt?.isFeltBrowser()
+        lazy.EnterpriseRole.isManagedApplication
           ? {
               Authorization: `Bearer ${await lazy.ConsoleClient.getAccessToken()}`,
             }

@@ -1742,9 +1742,9 @@ static Result<Ok, PreXULSkeletonUIError> ValidateCmdlineArguments(
   }
 
   // When starting FELT, disable the PreXULSkeletonUI. Checking with
-  // is_felt_browser() is not doable here because this symbol is defined in
-  // libxul however the present code runs in firefox.exe. Hence checking the
-  // existence of "-felt" as is_felt_browser() would be doing, so
+  // mozilla::EnterpriseRole is not doable here because it is backed by libxul
+  // while the present code runs in firefox.exe. Hence checking the existence
+  // of "-felt" as the managed application role would be doing, so
   // PreXULSkeletonUI is kept for normal browser, just disabled for FELT
   // window.
   if (!hasFeltFlag) {

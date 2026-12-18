@@ -13,6 +13,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///toolkit/components/enterprise/modules/ConsoleClient.sys.mjs",
   DiskEncryption: "moz-src:///toolkit/modules/DiskEncryption.sys.mjs",
   EdrDetection: "moz-src:///toolkit/modules/EdrDetection.sys.mjs",
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   MachineId: "moz-src:///toolkit/modules/MachineId.sys.mjs",
   setInterval: "resource://gre/modules/Timer.sys.mjs",
   clearInterval: "resource://gre/modules/Timer.sys.mjs",
@@ -216,7 +217,7 @@ export const DevicePosture = {
     profileDir,
     { safeMode = Services.felt.isFeltSafeMode() } = {}
   ) {
-    if (!Services.felt.isFeltUI()) {
+    if (!lazy.EnterpriseRole.isLauncher) {
       throw new Error("readAddonsForFelt() must only be called in Felt");
     }
 

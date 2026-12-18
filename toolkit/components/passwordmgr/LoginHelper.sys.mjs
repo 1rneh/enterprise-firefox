@@ -10,12 +10,12 @@
  * of nsILoginManager and nsILoginManagerStorage.
  */
 
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { LoginOriginUtils } from "moz-src:///toolkit/components/passwordmgr/shared/LoginOriginUtils.sys.mjs";
 import { XPCOMUtils } from "resource://gre/modules/XPCOMUtils.sys.mjs";
 
 const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   OSKeyStore: "resource://gre/modules/OSKeyStore.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
 });
@@ -1477,9 +1477,8 @@ export const LoginHelper = {
 
   isEnterpriseManagedPrimaryPassword() {
     return (
-      AppConstants.MOZ_ENTERPRISE &&
       Services.prefs.getBoolPref("security.storage.encryption.enabled") &&
-      Services.felt.isFeltBrowser()
+      lazy.EnterpriseRole.isManagedApplication
     );
   },
 

@@ -16,6 +16,7 @@
 #endif
 
 #if defined(MOZ_ENTERPRISE)
+#  include "mozilla/EnterpriseRole.h"
 #  include "mozilla/toolkit/components/felt/felt.h"
 #  include "mozilla/Try.h"
 #  include "mozilla/URLPreloader.h"
@@ -170,7 +171,7 @@ nsresult XRE_ParseEnterpriseServerURL(XREAppData& aAppData,
   crashReporterUrl.Append("api/browser/crash-reports/submit");
   aAppData.crashReporterURL = crashReporterUrl.get();
 
-  if (is_felt_ui()) {
+  if (EnterpriseRole::IsLauncher()) {
     nsCString updateUrl(serverUrl);
     nsCString ausUpdateParams(aAppData.updateURL);
     ausUpdateParams.Replace(0, ausUpdateParams.FindChar('%'), "");

@@ -3,7 +3,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/. */
 use nserror::{
     nsresult, NS_ERROR_CONNECTION_REFUSED, NS_ERROR_FAILURE, NS_ERROR_NOT_CONNECTED,
-    NS_ERROR_PORT_ACCESS_NOT_ALLOWED, NS_ERROR_UNEXPECTED, NS_OK,
+    NS_ERROR_NOT_INITIALIZED, NS_ERROR_PORT_ACCESS_NOT_ALLOWED, NS_ERROR_UNEXPECTED, NS_OK,
 };
 use nsstring::{nsACString, nsAString, nsCString, nsString};
 use std::cell::RefCell;
@@ -21,6 +21,7 @@ use xpcom::{xpcom_method, RefPtr};
 use log::{error, trace};
 
 use crate::message::{FeltMessage, FELT_IPC_VERSION};
+use crate::role::{self, Role};
 use crate::utils;
 use crate::utils::{Tokens, CONSOLE_URL, TOKENS, TOKEN_EXPIRY_SKEW};
 
@@ -31,8 +32,6 @@ pub struct FeltXPCOM {
     >,
     tx: RefCell<Option<ipc_channel::ipc::IpcSender<FeltMessage>>>,
     rx: RefCell<Option<ipc_channel::ipc::IpcReceiver<FeltMessage>>>,
-    is_felt_ui: bool,
-    is_felt_browser: bool,
     is_felt_safe_mode: bool,
 }
 
@@ -62,19 +61,21 @@ fn accept_ipc_peer(
 
 #[allow(non_snake_case)]
 impl FeltXPCOM {
-    pub fn new(
-        _is_felt_ui: bool,
-        _is_felt_browser: bool,
-        _is_felt_safe_mode: bool,
-    ) -> RefPtr<FeltXPCOM> {
+    pub fn new(_is_felt_safe_mode: bool) -> RefPtr<FeltXPCOM> {
         FeltXPCOM::allocate(InitFeltXPCOM {
             one_shot_server: RefCell::new(None),
             tx: RefCell::new(None),
             rx: RefCell::new(None),
-            is_felt_ui: _is_felt_ui,
-            is_felt_browser: _is_felt_browser,
             is_felt_safe_mode: _is_felt_safe_mode,
         })
+    }
+
+    fn is_launcher(&self) -> bool {
+        role::get() == Some(Role::Launcher)
+    }
+
+    fn is_managed_application(&self) -> bool {
+        role::get() == Some(Role::ManagedApplication)
     }
 
     fn send(&self, msg: FeltMessage) -> nserror::nsresult {
@@ -185,7 +186,7 @@ impl FeltXPCOM {
      */
     fn SendAccessToken(&self) -> nserror::nsresult {
         trace!("FeltXPCOM::SendAccessToken(): sending tokens");
-        if self.is_felt_browser {
+        if self.is_managed_application() {
             trace!("FeltXPCOM::SendAccessToken(): Called from the browser, which is not supported");
             NS_OK
         } else {
@@ -274,7 +275,7 @@ impl FeltXPCOM {
         hex: *const nsACString
     ));
     fn send_primary_secret(&self, hex: &nsACString) -> Result<(), nserror::nsresult> {
-        if self.is_felt_browser {
+        if self.is_managed_application() {
             // SendPrimarySecret must only be invoked from the Felt UI process
             // (which relays the secret to the spawned browser); reaching here
             // from the browser side is a programming error, so surface it.
@@ -333,7 +334,7 @@ impl FeltXPCOM {
 
     fn SendFeltReady(&self) -> nserror::nsresult {
         trace!("FeltXPCOM::SendFeltReady");
-        if self.is_felt_browser {
+        if self.is_managed_application() {
             trace!("FeltXPCOM::SendFeltReady: calling firefox_felt_send_felt_ready");
             crate::firefox_felt_send_felt_ready();
             NS_OK
@@ -365,7 +366,7 @@ impl FeltXPCOM {
 
     xpcom_method!(send_startup_policies => SendStartupPolicies(json: *const nsACString));
     fn send_startup_policies(&self, json: &nsACString) -> Result<(), nserror::nsresult> {
-        if !self.is_felt_ui {
+        if !self.is_launcher() {
             error!("FeltXPCOM::SendStartupPolicies: called outside the Felt UI");
             return Err(NS_ERROR_UNEXPECTED);
         }
@@ -396,7 +397,7 @@ impl FeltXPCOM {
     }
 
     fn ShutdownFirefox(&self) -> nserror::nsresult {
-        if self.is_felt_ui {
+        if self.is_launcher() {
             trace!("FeltXPCOM::ShutdownFirefox");
             self.send(FeltMessage::Shutdown)
         } else {
@@ -710,21 +711,16 @@ impl FeltXPCOM {
         }
     }
 
-    xpcom_method!(is_felt_ui => IsFeltUI() -> bool);
-    fn is_felt_ui(&self) -> Result<bool, nserror::nsresult> {
-        trace!("FeltXPCOM: IsFeltUI: {}", self.is_felt_ui);
-        Ok(self.is_felt_ui)
-    }
-
-    xpcom_method!(is_felt_browser => IsFeltBrowser() -> bool);
-    fn is_felt_browser(&self) -> Result<bool, nserror::nsresult> {
-        trace!("FeltXPCOM: IsFeltBrowser: {}", self.is_felt_browser);
-        Ok(self.is_felt_browser)
+    xpcom_method!(get_role => GetRole() -> nsACString);
+    fn get_role(&self) -> Result<nsCString, nserror::nsresult> {
+        role::get()
+            .map(|role| nsCString::from(role.as_str()))
+            .ok_or(NS_ERROR_NOT_INITIALIZED)
     }
 
     xpcom_method!(is_managed_app_disconnected_from_felt => IsManagedAppDisconnectedFromFelt() -> bool);
     fn is_managed_app_disconnected_from_felt(&self) -> Result<bool, nserror::nsresult> {
-        if !self.is_felt_browser {
+        if !self.is_managed_application() {
             return Err(NS_ERROR_UNEXPECTED);
         }
         Ok(crate::is_managed_app_disconnected_from_felt())

@@ -7,6 +7,10 @@
 // app restart can carry it over, and only a launch that is itself a restart
 // reads it back.
 
+const { EnterpriseRole } = ChromeUtils.importESModule(
+  "resource://gre/modules/EnterpriseRole.sys.mjs"
+);
+
 // Imported lazily so FeltStorage doesn't resolve its "UAppData"-based path
 // before makeFakeAppDir() runs below.
 const lazy = {};
@@ -148,11 +152,8 @@ add_setup(async function () {
   await lazy.FeltStorage.init();
 
   // The queue is only mirrored to disk in the Felt UI process.
-  const felt = Services.felt;
-  Object.defineProperty(Services, "felt", {
-    configurable: true,
-    value: { isFeltUI: () => true },
-  });
+  const realRole = EnterpriseRole.role;
+  EnterpriseRole.setRoleForTesting(EnterpriseRole.ROLE_LAUNCHER);
 
   // Reversible stand-ins so the tests can assert both that the queue is
   // encrypted on the way in and recovered on the way out, without a real
@@ -162,10 +163,7 @@ add_setup(async function () {
 
   registerCleanupFunction(() => {
     sinon.restore();
-    Object.defineProperty(Services, "felt", {
-      configurable: true,
-      value: felt,
-    });
+    EnterpriseRole.setRoleForTesting(realRole);
   });
 });
 
@@ -614,14 +612,9 @@ add_task(async function test_a_burst_of_pushes_is_written_once() {
 });
 
 add_task(async function test_queue_throws_outside_the_felt_ui_process() {
-  const felt = Services.felt;
-  Object.defineProperty(Services, "felt", {
-    configurable: true,
-    value: { isFeltUI: () => false },
-  });
-  registerCleanupFunction(() =>
-    Object.defineProperty(Services, "felt", { configurable: true, value: felt })
-  );
+  const realRole = EnterpriseRole.role;
+  EnterpriseRole.setRoleForTesting(EnterpriseRole.ROLE_LAUNCHERLESS);
+  registerCleanupFunction(() => EnterpriseRole.setRoleForTesting(realRole));
 
   const outsideFeltUI = /only used in the Felt UI process/;
   lazy.gFeltPendingURLs._ready = false;

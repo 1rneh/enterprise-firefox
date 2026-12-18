@@ -3,7 +3,7 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 import { ActorManagerParent } from "resource://gre/modules/ActorManagerParent.sys.mjs";
-import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+import { EnterpriseRole } from "resource://gre/modules/EnterpriseRole.sys.mjs";
 
 const lazy = {};
 
@@ -1109,7 +1109,7 @@ let JSWINDOWACTORS = {
   },
 };
 
-if (!AppConstants.MOZ_ENTERPRISE || !Services.felt?.isFeltUI()) {
+if (!EnterpriseRole.isLauncher) {
   JSWINDOWACTORS.ContextMenu = {
     parent: {
       esModuleURI: "resource:///actors/ContextMenuParent.sys.mjs",

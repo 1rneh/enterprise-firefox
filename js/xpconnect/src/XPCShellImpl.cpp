@@ -4,6 +4,7 @@
 
 #include "mozilla/ChaosMode.h"
 #include "mozilla/dom/AutoEntryScript.h"
+#include "mozilla/EnterpriseRole.h"
 #include "mozilla/dom/ScriptSettings.h"
 #include "mozilla/IOInterposer.h"
 #include "mozilla/Preferences.h"
@@ -1017,6 +1018,9 @@ int XRE_XPCShellMain(int argc, char** argv, char** envp,
   ScopedLogging log;
 
   mozilla::LogModule::Init(argc, argv);
+
+  mozilla::EnterpriseRole::InitRole(
+      mozilla::EnterpriseRole::Role::Launcherless);
 
   // This guard ensures that all threads that attempt to register themselves
   // with the IOInterposer will be properly tracked.

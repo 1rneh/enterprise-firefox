@@ -7,13 +7,14 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   ConsoleClient:
     "moz-src:///toolkit/components/enterprise/modules/ConsoleClient.sys.mjs",
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
 });
 
 export const EnterpriseStorageEncryption = {
   async init() {
     if (
       Services.prefs.getBoolPref("security.storage.encryption.enabled") &&
-      Services.felt?.isFeltBrowser()
+      lazy.EnterpriseRole.isManagedApplication
     ) {
       await this.load();
     }

@@ -31,9 +31,7 @@
 #include "mozilla/TimeStamp.h"
 #include "mozilla/UniquePtr.h"
 
-#if defined(MOZ_ENTERPRISE) && defined(XP_WIN)
-#  include "mozilla/toolkit/components/felt/felt.h"
-#endif
+#include "mozilla/EnterpriseRole.h"
 
 // Time to wait for the startup lock
 #define START_TIMEOUT_MSEC 5000
@@ -98,8 +96,8 @@ nsresult nsRemoteService::SetProfile(nsIFile* aProfileDir,
   }
 #endif
 
-#if defined(MOZ_ENTERPRISE) && defined(XP_WIN)
-  if (is_felt_ui()) {
+#if defined(XP_WIN)
+  if (EnterpriseRole::IsLauncher()) {
     // On Windows, key remoting on the profile's leaf name rather than its
     // full path. The FELT profile holds no important state (hence it lives
     // under %TEMP%), but that %TEMP% prefix varies by launch context (8.3

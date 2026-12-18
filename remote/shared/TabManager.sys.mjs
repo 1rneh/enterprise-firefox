@@ -6,6 +6,7 @@ const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
   AppInfo: "chrome://remote/content/shared/AppInfo.sys.mjs",
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   EventPromise: "chrome://remote/content/shared/Sync.sys.mjs",
   MobileTabBrowser: "chrome://remote/content/shared/MobileTabBrowser.sys.mjs",
   UserContextManager:
@@ -93,7 +94,7 @@ class TabManagerClass {
 
     if (lazy.AppInfo.isAndroid) {
       return new lazy.MobileTabBrowser(win);
-    } else if (lazy.AppInfo.isFirefox || lazy.AppInfo.isFeltUI) {
+    } else if (lazy.AppInfo.isFirefox || lazy.EnterpriseRole.isLauncher) {
       return win.gBrowser;
     }
 

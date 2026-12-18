@@ -5,6 +5,7 @@
 #include "GTestRunner.h"
 #include "gtest/gtest.h"
 #include "mozilla/Attributes.h"
+#include "mozilla/EnterpriseRole.h"
 #include "mozilla/FOG.h"
 #include "mozilla/Preferences.h"
 #include "nsICrashReporter.h"
@@ -211,6 +212,9 @@ int RunGTestFunc(int* argc, char** argv) {
   ReplaceGTestLogger();
 
   PR_SetEnv("XPCOM_DEBUG_BREAK=stack-and-abort");
+
+  mozilla::EnterpriseRole::InitRole(
+      mozilla::EnterpriseRole::Role::Launcherless);
 
   ScopedXPCOM xpcom("GTest");
 

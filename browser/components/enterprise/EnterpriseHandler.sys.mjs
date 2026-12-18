@@ -12,6 +12,7 @@ ChromeUtils.defineLazyGetter(lazy, "localization", () => {
 });
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   initiateShutdown:
     "moz-src:///toolkit/components/enterprise/modules/EnterpriseCommon.sys.mjs",
 });
@@ -46,7 +47,7 @@ export const EnterpriseHandler = {
    * Handles the enterprise state for each new browser window.
    */
   init() {
-    if (Services.felt.isFeltUI()) {
+    if (lazy.EnterpriseRole.isLauncher) {
       // Nothing to setup for the felt window
       return;
     }
@@ -57,7 +58,10 @@ export const EnterpriseHandler = {
    * Initialize observers for the locking prefs.
    */
   _initLockingPrefObservers() {
-    if (Services.felt?.isFeltBrowser() && !this._lockObserversInitialized) {
+    if (
+      lazy.EnterpriseRole.isManagedApplication &&
+      !this._lockObserversInitialized
+    ) {
       this._lockObserversInitialized = true;
       this._syncLockIntents();
       this._lockPrefObserver = () => this._syncLockIntents();

@@ -10,6 +10,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
   ConsoleClient:
     "moz-src:///toolkit/components/enterprise/modules/ConsoleClient.sys.mjs",
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   isBlockingShutdown:
     "moz-src:///toolkit/components/enterprise/modules/EnterpriseCommon.sys.mjs",
   isBuildAppBrowser:
@@ -72,7 +73,7 @@ export class Felt {
   QueryInterface = ChromeUtils.generateQI(["nsIObserver"]);
 
   constructor() {
-    if (Services.felt?.isFeltUI()) {
+    if (lazy.EnterpriseRole.isLauncher) {
       // Felt UI XPCOM is triggered by profile-after-change, make sure to block
       // closing until startup has been executed. Once FELT UI's window will
       // open, its 'domwindowopened' handler will balance this call with
@@ -259,7 +260,7 @@ export class Felt {
   }
 
   async #init() {
-    if (Services.felt.isFeltUI()) {
+    if (lazy.EnterpriseRole.isLauncher) {
       // Disable QoS thread priority demotion: background content processes get
       // their main thread demoted to low-priority QoS, which can starve the
       // SSO callback's DOMContentLoaded event and prevent token extraction.
@@ -284,7 +285,7 @@ export class Felt {
       if (!lazy.isBuildAppBrowser()) {
         Services.obs.addObserver(this.webauthnObserver, "webauthn-prompt");
       }
-    } else if (Services.felt.isFeltBrowser()) {
+    } else if (lazy.EnterpriseRole.isManagedApplication) {
       // In the real Firefox, register observer to handle URLs
       if (lazy.isBuildAppBrowser()) {
         Services.obs.addObserver(this.urlObserver, "felt-open-url");
@@ -522,14 +523,14 @@ export class Felt {
   #handleShutdown() {
     lazy.log.debug(`handleShutdown()`);
 
-    if (Services.felt.isFeltBrowser()) {
+    if (lazy.EnterpriseRole.isManagedApplication) {
       if (lazy.isBuildAppBrowser()) {
         Services.obs.removeObserver(this.urlObserver, "felt-open-url");
       }
       Services.obs.removeObserver(this.updateObserver, "felt-update-ready");
     }
 
-    if (Services.felt.isFeltUI()) {
+    if (lazy.EnterpriseRole.isLauncher) {
       this.removeFeltMessageListeners();
       if (!lazy.isBuildAppBrowser()) {
         Services.obs.removeObserver(this.webauthnObserver, "webauthn-prompt");

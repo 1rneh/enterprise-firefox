@@ -7,6 +7,7 @@ const lazy = {};
 ChromeUtils.defineESModuleGetters(lazy, {
   ContextualIdentityService:
     "moz-src:///toolkit/components/contextualidentity/ContextualIdentityService.sys.mjs",
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   createEnterpriseLogger:
     "moz-src:///toolkit/components/enterprise/modules/EnterpriseCommon.sys.mjs",
 });
@@ -369,7 +370,7 @@ export const SitePoliciesButtonHandler = {
    * @param {Window} window chrome window
    */
   init(window) {
-    if (Services.felt.isFeltUI()) {
+    if (lazy.EnterpriseRole.isLauncher) {
       return;
     }
     const button = new SitePoliciesButton(window);

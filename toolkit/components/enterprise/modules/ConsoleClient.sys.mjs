@@ -16,6 +16,7 @@ const SSO_LOGIN_VERSION = "v2";
 ChromeUtils.defineESModuleGetters(lazy, {
   EnterpriseCommon:
     "moz-src:///toolkit/components/enterprise/modules/EnterpriseCommon.sys.mjs",
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   FeltStorage: "moz-src:///toolkit/components/felt/FeltStorage.sys.mjs",
   ForcedQuitHandler:
     "moz-src:///toolkit/components/enterprise/modules/ForcedQuitHandler.sys.mjs",
@@ -591,7 +592,7 @@ export const ConsoleClient = {
    */
   async getAccessToken() {
     let accessToken = Services.felt.getAccessTokenIfValid();
-    if (Services.felt.isFeltBrowser() && !accessToken) {
+    if (lazy.EnterpriseRole.isManagedApplication && !accessToken) {
       await this._refreshSession();
       accessToken = Services.felt.getAccessTokenIfValid();
     }
@@ -601,7 +602,7 @@ export const ConsoleClient = {
       // If we are in Felt at this point, the authentication flow has
       // completed, but we do not have a valid token.
       // Either case should not happen normally, so throw an error.
-      if (Services.felt.isFeltBrowser()) {
+      if (lazy.EnterpriseRole.isManagedApplication) {
         throw new Error(
           "Firefox does not have a valid token, waiting for Felt to shut us down."
         );
@@ -630,7 +631,7 @@ export const ConsoleClient = {
    */
   async refreshTokens({ posture = null } = {}) {
     // Assert we are in Felt context
-    if (!Services.felt.isFeltUI()) {
+    if (!lazy.EnterpriseRole.isLauncher) {
       throw new Error(
         "refreshTokens(): Called from Browser context, which is not allowed."
       );
@@ -729,7 +730,7 @@ export const ConsoleClient = {
   async _refreshSession() {
     // Assert we are in the browser. Currently, there is no use case for
     // Felt to trigger a session refresh by itself.
-    if (!Services.felt.isFeltBrowser()) {
+    if (!lazy.EnterpriseRole.isManagedApplication) {
       throw new Error(
         "_refreshSession: called from non-Browser context, which is not allowed."
       );
@@ -792,7 +793,7 @@ export const ConsoleClient = {
   init() {
     Services.prefs.addObserver(CONSOLE_ADDRESS_PREF, this);
 
-    if (Services.felt.isFeltBrowser()) {
+    if (lazy.EnterpriseRole.isManagedApplication) {
       Services.obs.addObserver(this, "xpcom-shutdown");
       Services.obs.addObserver(this, "felt-firefox-access-token-refreshed");
       Services.obs.addObserver(this, "felt-firefox-shutdown");

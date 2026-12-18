@@ -9,6 +9,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///toolkit/components/enterprise/modules/ConsoleClient.sys.mjs",
   EnterpriseCommon:
     "moz-src:///toolkit/components/enterprise/modules/EnterpriseCommon.sys.mjs",
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   FXA_PWDMGR_PLAINTEXT_FIELDS:
     "resource://gre/modules/FxAccountsCommon.sys.mjs",
   FXA_PWDMGR_SECURE_FIELDS: "resource://gre/modules/FxAccountsCommon.sys.mjs",
@@ -70,7 +71,7 @@ export class EnterpriseStorageManager {
     try {
       data = await this.#getAccountDataPromise;
     } catch (e) {
-      if (Services.felt.isFeltBrowser()) {
+      if (lazy.EnterpriseRole.isManagedApplication) {
         lazy.log.error("Critical! We're not signed into the console?");
       } else {
         // We're in felt or we're running m-c tests,

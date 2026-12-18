@@ -20,6 +20,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   AddonManager: "resource://gre/modules/AddonManager.sys.mjs",
   AsyncShutdown: "resource://gre/modules/AsyncShutdown.sys.mjs",
   DeferredTask: "resource://gre/modules/DeferredTask.sys.mjs",
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   UpdateLog: "resource://gre/modules/UpdateLog.sys.mjs",
   UpdateUtils: "resource://gre/modules/UpdateUtils.sys.mjs",
   WindowsRegistry: "resource://gre/modules/WindowsRegistry.sys.mjs",
@@ -3325,10 +3326,7 @@ export class UpdateService {
               "pending-elevate, but this is a silent startup, so the " +
               "elevation window has been suppressed."
           );
-        } else if (
-          Services.felt?.isFeltUI() ||
-          Services.felt?.isFeltBrowser()
-        ) {
+        } else if (lazy.EnterpriseRole.isManaged) {
           LOG(
             "UpdateService:#asyncInit - status is " +
               "pending-elevate, but this is a Felt UI or browser, so the " +

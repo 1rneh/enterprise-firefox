@@ -8,6 +8,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
   ConsoleClient:
     "moz-src:///toolkit/components/enterprise/modules/ConsoleClient.sys.mjs",
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   isTesting:
     "moz-src:///toolkit/components/enterprise/modules/EnterpriseCommon.sys.mjs",
 });
@@ -132,7 +133,7 @@ export const EnterpriseBadge = {
    * @param {Window} window chrome window
    */
   async init(window) {
-    if (Services.felt.isFeltUI()) {
+    if (lazy.EnterpriseRole.isLauncher) {
       // Nothing to setup for the felt window
       return;
     }

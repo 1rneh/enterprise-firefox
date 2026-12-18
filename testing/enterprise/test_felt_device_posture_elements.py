@@ -412,7 +412,7 @@ class FeltDevicePostureElements(FeltTests):
         """Felt reports the launching profile's add-ons from its on-disk database,
         and the read leaves that database byte-identical."""
         # FELT-only test (see test_profile_derivation_from_user_id): getExtensions
-        # takes the isFeltUI() on-disk path, so no login/child browser is needed.
+        # takes the launcher on-disk path, so no login/child browser is needed.
         self._manually_closed_child = True
         rv = self._collect_with_addon_db(json.dumps(self.ADDON_DB))
         assert "_error" not in rv, f"DevicePosture.collect threw: {rv.get('_error')}"

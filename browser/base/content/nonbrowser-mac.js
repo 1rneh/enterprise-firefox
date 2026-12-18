@@ -2,8 +2,12 @@
  * License, v. 2.0. If a copy of the MPL was not distributed with this
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
+ChromeUtils.defineESModuleGetters(this, {
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
+});
+
 function queueFeltDockAction(isPrivate) {
-  if (!Services.felt?.isFeltUI()) {
+  if (!EnterpriseRole.isLauncher) {
     return;
   }
   const { queueFeltURL, FELT_OPEN_WINDOW_DISPOSITION } =
@@ -22,7 +26,7 @@ var NonBrowserWindow = {
   MAC_HIDDEN_WINDOW: "chrome://browser/content/hiddenWindowMac.xhtml",
 
   openBrowserWindowFromDockMenu(options = {}) {
-    if (Services.felt?.isFeltUI()) {
+    if (EnterpriseRole.isLauncher) {
       queueFeltDockAction(options.private);
       return null;
     }
@@ -139,7 +143,7 @@ var NonBrowserWindow = {
       }
 
       // In Felt mode, disable dock menu items until Firefox is ready
-      if (Services.felt?.isFeltUI()) {
+      if (EnterpriseRole.isLauncher) {
         this.setupFeltDockMenuState();
       }
     }

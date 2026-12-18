@@ -16,9 +16,9 @@ class FeltBrowserSdrLogout(FeltTests):
     token is unlocked at startup with a secret the user does not know, so
     SecretDecoderRing's ClearData teardown (logoutAndTeardown) must NOT log the
     token out -- otherwise later SDR use would prompt for that secret. Only an
-    explicit logout() should log out. The guard is gated on is_felt_browser(),
-    so it is only observable in the real Felt browser (never under xpcshell,
-    where felt_init() does not run)."""
+    explicit logout() should log out. The guard is gated on the managed
+    application role, so it is only observable in the real Felt browser (never
+    under xpcshell, where the role is launcherless)."""
 
     def _child_chrome_async(self, body):
         self._child_driver.set_context("chrome")
@@ -59,7 +59,7 @@ class FeltBrowserSdrLogout(FeltTests):
             const afterLogout = token.isLoggedIn;
 
             return {
-              isFeltBrowser: !!Services.felt?.isFeltBrowser(),
+              isFeltBrowser: Services.felt?.role === "managedApplication",
               unlocked,
               afterTeardown,
               afterLogout,

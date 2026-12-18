@@ -7,16 +7,21 @@
 // to it instead of fetching them at startup, and falls back to fetching when
 // nothing was passed.
 
+const { EnterpriseRole } = ChromeUtils.importESModule(
+  "resource://gre/modules/EnterpriseRole.sys.mjs"
+);
+
 const policiesSvc = Services.policies;
 const policiesObs = policiesSvc.QueryInterface(Ci.nsIObserver);
 const CONSOLE_POLICIES = { BlockAboutConfig: true };
 
 function startAsFeltBrowser(startupPoliciesJson) {
   const realFelt = Services.felt;
+  const realRole = EnterpriseRole.role;
+  EnterpriseRole.setRoleForTesting(EnterpriseRole.ROLE_MANAGED_APPLICATION);
   Object.defineProperty(Services, "felt", {
     configurable: true,
     value: {
-      isFeltBrowser: () => true,
       takeStartupPolicies: () => startupPoliciesJson,
       performSignout() {},
     },
@@ -25,6 +30,7 @@ function startAsFeltBrowser(startupPoliciesJson) {
     Services.obs.notifyObservers(null, "EnterprisePolicies:Reset");
     policiesObs.observe(null, "policies-startup", null);
   } finally {
+    EnterpriseRole.setRoleForTesting(realRole);
     Object.defineProperty(Services, "felt", {
       configurable: true,
       value: realFelt,

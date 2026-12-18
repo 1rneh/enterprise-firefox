@@ -151,7 +151,7 @@ class BrowsingChildEncryptionMismatch(MarionetteTestCase):
         profiles_dir = os.path.join(self._workdir, "profiles")
         os.makedirs(profiles_dir, exist_ok=True)
         # FeltProcessParent.sys.mjs derives this name; the gate uses
-        # is_felt_browser() which keys on the enterprise-profile-* prefix.
+        # the managed application role which keys on the enterprise-profile-* prefix.
         name = "enterprise-profile-default-abcdef0123"
         old_path = self._create_profile(profiles_dir, name)
         self._plant_plaintext_db(old_path)

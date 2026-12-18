@@ -31,6 +31,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
   DistributionManagement: "moz-src:///browser/components/distribution.sys.mjs",
   DownloadsViewableInternally:
     "moz-src:///browser/components/downloads/DownloadsViewableInternally.sys.mjs",
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   ExtensionsUI: "resource:///modules/ExtensionsUI.sys.mjs",
   FormAutofillUtils:
     "moz-src:///toolkit/components/formautofill/shared/FormAutofillUtils.sys.mjs",
@@ -418,8 +419,8 @@ BrowserGlue.prototype = {
     // check if we're in safe mode
     if (
       Services.appinfo.inSafeMode &&
-      (!AppConstants.MOZ_ENTERPRISE ||
-        (Services.felt?.isFeltBrowser() && !lazy.isTesting()))
+      (lazy.EnterpriseRole.role === lazy.EnterpriseRole.ROLE_NONE ||
+        (lazy.EnterpriseRole.isManagedApplication && !lazy.isTesting()))
     ) {
       Services.ww.openWindow(
         null,
@@ -576,7 +577,7 @@ BrowserGlue.prototype = {
     let shouldCreateWindow = isPrivateWindow => {
       // Make sure that when FeltUI is requested, we do not try to open another
       // window.
-      if (Services.felt && Services.felt.isFeltUI()) {
+      if (lazy.EnterpriseRole.isLauncher) {
         Services.startup.enterLastWindowClosingSurvivalArea();
         return false;
       }
@@ -1359,7 +1360,7 @@ BrowserGlue.prototype = {
 
     // When Firefox was launched by FELT, show a signout confirmation prompt
     // instead of the standard quit dialog.
-    if (AppConstants.MOZ_ENTERPRISE && Services.felt?.isFeltBrowser()) {
+    if (lazy.EnterpriseRole.isManagedApplication) {
       if (!lazy.EnterpriseHandler.shouldHandleClose()) {
         return;
       }

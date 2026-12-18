@@ -57,6 +57,7 @@ XPCOMUtils.defineLazyServiceGetter(
 );
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   PlacesUtils: "resource://gre/modules/PlacesUtils.sys.mjs",
   PrivateBrowsingUtils: "resource://gre/modules/PrivateBrowsingUtils.sys.mjs",
 });
@@ -352,7 +353,7 @@ export var WinTaskbarJumpList = {
     }
 
     // In Felt mode, block jump list until Firefox is ready
-    if (Services.felt?.isFeltUI()) {
+    if (lazy.EnterpriseRole.isLauncher) {
       this._setupFeltBlocking();
     }
   },

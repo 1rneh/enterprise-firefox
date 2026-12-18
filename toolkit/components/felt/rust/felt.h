@@ -12,10 +12,12 @@ extern "C" {
 
 void felt_init();
 
+// For child processes: takes over the role of the parent process. Returns false
+// if the parent did not pass a valid one.
+bool felt_init_child_role();
+
 // Implemented in nsAppRunner.cpp for felt_init(). aArg must be lowercase.
 bool felt_check_arg_exists(const char* aArg);
-
-bool is_felt_ui();
 
 #ifdef MOZ_WIDGET_GTK
 void felt_set_startup_token_or_timestamp(const char* aToken,
@@ -28,8 +30,6 @@ void felt_get_startup_token_or_timestamp(const char** aOutToken,
 #if defined(XP_MACOSX) || defined(XP_WIN)
 void felt_activate_app();
 #endif
-
-bool is_felt_browser();
 
 bool firefox_connect_to_felt(const char* server_name, uint32_t felt_pid);
 

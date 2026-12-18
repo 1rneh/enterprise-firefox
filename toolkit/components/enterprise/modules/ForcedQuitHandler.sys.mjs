@@ -5,6 +5,7 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   setTimeout: "resource://gre/modules/Timer.sys.mjs",
   clearTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
@@ -60,7 +61,7 @@ export const ForcedQuitHandler = {
    * @returns {Promise<void>} Resolves after the quit request, even if vetoed.
    */
   quitIgnoringCanClose(aFlags = Ci.nsIAppStartup.eForceQuit) {
-    if (Services.felt.isFeltUI()) {
+    if (lazy.EnterpriseRole.isLauncher) {
       return Promise.reject(
         new Error(
           "quitIgnoringCanClose(): Called from Felt context, which is not allowed."

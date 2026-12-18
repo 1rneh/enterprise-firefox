@@ -109,7 +109,7 @@ class FeltKeyStoreStub:
             cfg.write(
                 encode_autoconfig(
                     r"""
-                    if (Services.felt?.isFeltUI()) {
+                    if (Services.felt?.role === "launcher") {
                       const { OSKeyStore } = ChromeUtils.importESModule(
                         "resource://gre/modules/OSKeyStore.sys.mjs"
                       );

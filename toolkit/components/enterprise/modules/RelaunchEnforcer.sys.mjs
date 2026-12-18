@@ -5,6 +5,7 @@
 const lazy = {};
 
 ChromeUtils.defineESModuleGetters(lazy, {
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   ForcedQuitHandler:
     "moz-src:///toolkit/components/enterprise/modules/ForcedQuitHandler.sys.mjs",
   ScheduledTask: "resource://gre/modules/ScheduledTask.sys.mjs",
@@ -254,7 +255,7 @@ export const RelaunchEnforcer = {
   },
 
   _requestUpdateCheck() {
-    if (Services.felt.isFeltBrowser()) {
+    if (lazy.EnterpriseRole.isManagedApplication) {
       Services.felt.requestUpdateCheck();
     }
   },

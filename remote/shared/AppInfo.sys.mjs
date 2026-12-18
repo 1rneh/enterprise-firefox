@@ -78,10 +78,6 @@ ChromeUtils.defineLazyGetter(AppInfo, "isThunderbirdEnterprise", () => {
   return Services.appinfo.ID == ID_THUNDERBIRD && AppConstants.MOZ_ENTERPRISE;
 });
 
-ChromeUtils.defineLazyGetter(AppInfo, "isFeltUI", () => {
-  return !!(AppConstants.MOZ_ENTERPRISE && Services.felt?.isFeltUI());
-});
-
 ChromeUtils.defineLazyGetter(AppInfo, "name", () => {
   if (Services.appinfo.ID == ID_FIREFOX && AppConstants.MOZ_ENTERPRISE) {
     return "Firefox";

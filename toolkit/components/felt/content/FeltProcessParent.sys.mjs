@@ -21,6 +21,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///toolkit/components/enterprise/modules/DevicePosture.sys.mjs",
   CONSOLE_ADDRESS_PREF:
     "moz-src:///toolkit/components/enterprise/modules/ConsoleClient.sys.mjs",
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   isBuildAppBrowser:
     "moz-src:///toolkit/components/enterprise/modules/EnterpriseCommon.sys.mjs",
   isTesting:
@@ -1324,7 +1325,7 @@ export class FeltProcessParent extends JSProcessActorParent {
    * @returns {Promise<void>} Resolves once the browser shutdown was requested.
    */
   async logoutFirefox() {
-    if (!Services.felt.isFeltUI()) {
+    if (!lazy.EnterpriseRole.isLauncher) {
       throw new Error("Logout handling should only happen on FELT side.");
     }
 

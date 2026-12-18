@@ -9,6 +9,9 @@
 // error only, so that argument must name the host and the nsresult instead of
 // the marker, both when a poll fails and when the startup fetch fails.
 
+const { EnterpriseRole } = ChromeUtils.importESModule(
+  "resource://gre/modules/EnterpriseRole.sys.mjs"
+);
 const { ConsoleClient } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/enterprise/modules/ConsoleClient.sys.mjs"
 );
@@ -79,11 +82,12 @@ function assertNamesHostAndStatus(message, host) {
 // Runs fn as a Felt browser and returns whether the engine signed out.
 function withFakeFelt(fn) {
   const realFelt = Services.felt;
+  const realRole = EnterpriseRole.role;
   let signedOut = false;
+  EnterpriseRole.setRoleForTesting(EnterpriseRole.ROLE_MANAGED_APPLICATION);
   Object.defineProperty(Services, "felt", {
     configurable: true,
     value: {
-      isFeltBrowser: () => true,
       takeStartupPolicies: () => "",
       performSignout() {
         signedOut = true;
@@ -93,6 +97,7 @@ function withFakeFelt(fn) {
   try {
     fn();
   } finally {
+    EnterpriseRole.setRoleForTesting(realRole);
     Object.defineProperty(Services, "felt", {
       configurable: true,
       value: realFelt,

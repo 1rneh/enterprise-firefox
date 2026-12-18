@@ -3,6 +3,9 @@
 
 "use strict";
 
+const { EnterpriseRole } = ChromeUtils.importESModule(
+  "resource://gre/modules/EnterpriseRole.sys.mjs"
+);
 const { RelaunchEnforcer, RelaunchPhase } = ChromeUtils.importESModule(
   "moz-src:///toolkit/components/enterprise/modules/RelaunchEnforcer.sys.mjs"
 );
@@ -371,7 +374,7 @@ add_task(function test_a_resume_supersedes_a_deferred_restart() {
 
 add_task(function test_update_request_without_felt_is_a_noop() {
   Assert.ok(
-    !Services.felt.isFeltBrowser(),
+    !EnterpriseRole.isManagedApplication,
     "This test runs without a FELT browser"
   );
   RelaunchEnforcer._requestUpdateCheck();

@@ -6,6 +6,10 @@ import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 
 const lazy = {};
 
+ChromeUtils.defineESModuleGetters(lazy, {
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
+});
+
 // ConsoleClient only exists in enterprise builds (toolkit/components/enterprise
 // is gated on MOZ_ENTERPRISE), so only define the getter there.
 if (AppConstants.MOZ_ENTERPRISE) {
@@ -253,11 +257,10 @@ Submitter.prototype = {
         // Enterprise: if the console rejected the token, refresh it and retry
         // once before falling through to the normal response handling below.
         if (
-          AppConstants.MOZ_ENTERPRISE &&
           shouldAuthenticate &&
           !didAuthRetry &&
           (xhr.status === 401 || xhr.status === 403) &&
-          Services.felt?.isFeltBrowser?.()
+          lazy.EnterpriseRole.isManagedApplication
         ) {
           didAuthRetry = true;
           send(true).catch(failSubmission);
@@ -367,7 +370,7 @@ Submitter.prototype = {
   // remain unauthenticated). Never throws: on failure the report is sent
   // unauthenticated and recorded as a failed submission.
   async getAuthToken() {
-    if (!AppConstants.MOZ_ENTERPRISE || !Services.felt?.isFeltBrowser?.()) {
+    if (!lazy.EnterpriseRole.isManagedApplication) {
       return null;
     }
     try {
@@ -380,7 +383,7 @@ Submitter.prototype = {
   // Force a Felt token refresh and return the new access token, or null on
   // failure. Never throws; used to retry a submission rejected with 401/403.
   async refreshAuthToken() {
-    if (!AppConstants.MOZ_ENTERPRISE || !Services.felt?.isFeltBrowser?.()) {
+    if (!lazy.EnterpriseRole.isManagedApplication) {
       return null;
     }
     try {

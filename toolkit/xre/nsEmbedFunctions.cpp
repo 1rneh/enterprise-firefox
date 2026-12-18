@@ -3,6 +3,10 @@
  * file, You can obtain one at http://mozilla.org/MPL/2.0/. */
 
 #include "mozilla/DebugOnly.h"
+#include "mozilla/EnterpriseRole.h"
+#ifdef MOZ_ENTERPRISE
+#  include "mozilla/toolkit/components/felt/felt.h"
+#endif
 
 #include "nsXULAppAPI.h"
 
@@ -240,6 +244,14 @@ nsresult XRE_InitChildProcess(int aArgc, char* aArgv[],
   MOZ_ASSERT(aChildData);
 
   NS_SetCurrentThreadName("MainThread");
+
+#ifdef MOZ_ENTERPRISE
+  {
+    bool hasRole = felt_init_child_role();
+    MOZ_RELEASE_ASSERT(hasRole,
+                       "The enterprise role was not passed to the child");
+  }
+#endif
 
 #ifdef MOZ_ASAN_REPORTER
   // In ASan reporter builds, we need to set ASan's log_path as early as

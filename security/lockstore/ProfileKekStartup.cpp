@@ -9,10 +9,10 @@
 #include "LockstoreService.h"
 #include "ProfileKek.h"
 #include "mozilla/AppShutdown.h"
+#include "mozilla/EnterpriseRole.h"
 #include "mozilla/IntegerPrintfMacros.h"
 #include "mozilla/Logging.h"
 #include "mozilla/security/lockstore/lockstore_ffi_generated.h"
-#include "mozilla/toolkit/components/felt/felt.h"
 #include "nsCOMPtr.h"
 #include "nsNSSComponent.h"
 #include "nsThreadUtils.h"
@@ -238,7 +238,7 @@ void ProfileKekStartup::BringUpProfileKeks() {
   }
   // The Felt UI process and standalone launches never receive a secret, and
   // storage wraps their DEKs under a LocalKey instead.
-  if (!is_felt_browser()) {
+  if (!EnterpriseRole::IsManagedApplication()) {
     return;
   }
   RefPtr<ProfileKekStartup> self = new ProfileKekStartup();

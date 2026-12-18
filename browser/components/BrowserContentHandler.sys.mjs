@@ -15,6 +15,7 @@ ChromeUtils.defineESModuleGetters(lazy, {
     "moz-src:///browser/components/aiwindow/models/AuthProvider.sys.mjs",
   BrowserWindowTracker: "resource:///modules/BrowserWindowTracker.sys.mjs",
   BrowserUtils: "resource://gre/modules/BrowserUtils.sys.mjs",
+  EnterpriseRole: "resource://gre/modules/EnterpriseRole.sys.mjs",
   FirstStartup: "resource://gre/modules/FirstStartup.sys.mjs",
   HeadlessShell: "moz-src:///browser/components/shell/HeadlessShell.sys.mjs",
   HomePage: "resource:///modules/HomePage.sys.mjs",
@@ -522,7 +523,7 @@ nsBrowserContentHandler.prototype = {
 
   /* nsICommandLineHandler */
   handle: function bch_handle(cmdLine) {
-    const isFeltUI = AppConstants.MOZ_ENTERPRISE && Services.felt?.isFeltUI();
+    const isLauncher = lazy.EnterpriseRole.isLauncher;
     // XXX: The following flags are not forwarded to Firefox in Felt mode:
     // --new-tab, --chrome, --search, --file, and Windows "? searchterm"
     if (
@@ -556,7 +557,7 @@ nsBrowserContentHandler.prototype = {
       Services.prefs.lockPref("browser.gesture.pinch.out.shift");
     }
     if (cmdLine.handleFlag("browser", false)) {
-      if (isFeltUI) {
+      if (isLauncher) {
         queueFeltURL({
           disposition: FELT_OPEN_WINDOW_DISPOSITION.NEW_WINDOW,
         });
@@ -573,7 +574,7 @@ nsBrowserContentHandler.prototype = {
         if (!shouldLoadURI(uri)) {
           continue;
         }
-        if (isFeltUI) {
+        if (isLauncher) {
           queueFeltURL({
             url: uri.spec,
             disposition: FELT_OPEN_WINDOW_DISPOSITION.NEW_WINDOW,
@@ -629,7 +630,7 @@ nsBrowserContentHandler.prototype = {
     }
 
     var chromeParam = cmdLine.handleFlagWithParam("chrome", false);
-    if (chromeParam && isFeltUI) {
+    if (chromeParam && isLauncher) {
       console.error(`Not opening ${chromeParam}: --chrome is not supported`);
       cmdLine.preventDefault = true;
     } else if (chromeParam) {
@@ -692,7 +693,7 @@ nsBrowserContentHandler.prototype = {
         false
       );
       if (privateWindowParam) {
-        if (isFeltUI) {
+        if (isLauncher) {
           let resolvedInfo = resolveURIInternal(cmdLine, privateWindowParam);
           if (shouldLoadURI(resolvedInfo.uri)) {
             queueFeltURL({
@@ -730,7 +731,7 @@ nsBrowserContentHandler.prototype = {
       }
       // NS_ERROR_INVALID_ARG is thrown when flag exists, but has no param.
       if (cmdLine.handleFlag("private-window", false)) {
-        if (isFeltUI) {
+        if (isLauncher) {
           queueFeltURL({
             disposition: FELT_OPEN_WINDOW_DISPOSITION.NEW_PRIVATE_WINDOW,
           });
@@ -1901,7 +1902,7 @@ nsDefaultCommandLineHandler.prototype = {
 
     // Make sure that when FeltUI is requested, we do not try to open another
     // window. Instead, forward any URLs to be opened in the real Firefox.
-    if (Services.felt && Services.felt.isFeltUI()) {
+    if (lazy.EnterpriseRole.isLauncher) {
       console.debug(`Felt: Found FeltUI in BrowserContentHandler.`);
       const wasPreventDefault = cmdLine.preventDefault;
 

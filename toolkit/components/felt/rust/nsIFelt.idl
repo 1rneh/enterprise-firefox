@@ -25,11 +25,15 @@ interface nsIFelt : nsISupports {
   [must_use]
   boolean makeBackgroundProcess(in boolean background);
 
+  /**
+   * The role of this process: "launcher", "managedApplication" or
+   * "launcherless". Shared code should use EnterpriseRole.sys.mjs rather than
+   * read this directly.
+   *
+   * @throws NS_ERROR_NOT_INITIALIZED if the role was not set yet.
+   */
   [must_use]
-  boolean isFeltUI();
-
-  [must_use]
-  boolean isFeltBrowser();
+  readonly attribute ACString role;
 
   /**
    * Whether the managed application has lost its IPC connection to felt. Throws

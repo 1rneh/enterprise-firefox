@@ -19,9 +19,7 @@
 #include "nsXPCOM.h"
 #include "RemoteUtils.h"
 
-#if defined(MOZ_ENTERPRISE)
-#  include "mozilla/toolkit/components/felt/felt.h"
-#endif
+#include "mozilla/EnterpriseRole.h"
 
 CFDataRef messageServerCallback(CFMessagePortRef aLocal, int32_t aMsgid,
                                 CFDataRef aData, void* aInfo) {
@@ -74,10 +72,7 @@ void nsMacRemoteServer::HandleCommandLine(CFDataRef aData) {
 
       NSNumber* raise = dict[@"raise"];
       if (!raise || [raise boolValue]) {
-#if defined(MOZ_ENTERPRISE)
-        if (!is_felt_ui())
-#endif
-        {
+        if (!mozilla::EnterpriseRole::IsLauncher()) {
           // Activating the application brings the most recent window to the
           // foreground.
           ProcessSerialNumber psn;

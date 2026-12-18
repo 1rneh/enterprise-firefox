@@ -209,6 +209,7 @@
 
 #include "DirectManipulationOwner.h"
 #include "InputData.h"
+#include "mozilla/EnterpriseRole.h"
 #include "mozilla/TaskController.h"
 #include "mozilla/gfx/DeviceManagerDx.h"
 #include "mozilla/layers/APZBridge.h"
@@ -216,10 +217,6 @@
 #include "mozilla/layers/InputAPZContext.h"
 #include "mozilla/layers/KnowsCompositor.h"
 #include "mozilla/webrender/WebRenderAPI.h"
-
-#if defined(MOZ_ENTERPRISE)
-#  include "mozilla/toolkit/components/felt/felt.h"
-#endif
 
 using namespace mozilla;
 using namespace mozilla::dom;
@@ -1137,10 +1134,7 @@ nsresult nsWindow::Create(nsIWidget* aParent, const LayoutDeviceIntRect& aRect,
     // (felt ui), but we want it to appear like regular Firefox Enterprise.
     bool usePrivateAumid =
         Preferences::GetBool("browser.privateWindowSeparation.enabled", true) &&
-        aInitData.mIsPrivate &&
-#if defined(MOZ_ENTERPRISE)
-        !is_felt_ui() &&
-#endif
+        aInitData.mIsPrivate && !EnterpriseRole::IsLauncher() &&
         !StaticPrefs::browser_privatebrowsing_autostart();
     RefPtr<IPropertyStore> pPropStore;
     if (!FAILED(SHGetPropertyStoreForWindow(mWnd, IID_IPropertyStore,

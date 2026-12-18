@@ -8,6 +8,7 @@
  */
 
 import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
+import { EnterpriseRole } from "resource://gre/modules/EnterpriseRole.sys.mjs";
 
 /**
  * Fission-compatible JSProcess implementations.
@@ -669,7 +670,7 @@ let JSWINDOWACTORS = {
   },
 };
 
-if (!AppConstants.MOZ_ENTERPRISE || !Services.felt?.isFeltUI()) {
+if (!EnterpriseRole.isLauncher) {
   JSWINDOWACTORS.NetError = {
     parent: {
       esModuleURI: "moz-src:///toolkit/actors/NetErrorParent.sys.mjs",
@@ -889,7 +890,7 @@ if (AppConstants.platform != "android") {
   };
 }
 
-if (AppConstants.MOZ_ENTERPRISE && Services.felt?.isFeltUI()) {
+if (EnterpriseRole.isLauncher) {
   // This actor registers asynchronously because its 'matches' field depends on
   // the console address, a value that requires promise based call.
   JSWINDOWACTORS.FeltWindow = {

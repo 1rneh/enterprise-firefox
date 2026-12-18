@@ -47,6 +47,7 @@
 #include "mozilla/widget/TextRecognition.h"
 #include "mozJSModuleLoader.h"
 
+#include "mozilla/EnterpriseRole.h"
 #if defined(MOZ_ENTERPRISE)
 #  include "mozilla/toolkit/components/felt/felt.h"
 #  include "nsIFelt.h"
@@ -3701,7 +3702,8 @@ static nsresult SelectProfile(nsToolkitProfileService* aProfileSvc,
     // selection continues. This accounts for manually setting the profile,
     // which is required including when using "mach run" as well as when FELT
     // restarts for updates.
-    if (is_felt_ui() && !forcedProfile && !savedProfile && !savedLocalProfile) {
+    if (EnterpriseRole::IsLauncher() && !forcedProfile && !savedProfile &&
+        !savedLocalProfile) {
       nsCOMPtr<nsIFile> file;
       MOZ_TRY(GetSpecialSystemDirectory(OS_TemporaryDirectory,
                                         getter_AddRefs(file)));
@@ -5669,7 +5671,7 @@ int XREMain::XRE_mainInit(bool* aExitFlag) {
   gSafeMode = safeModeRequested.value();
 
 #if defined(MOZ_ENTERPRISE)
-  if (safeModeRequested.value() && is_felt_ui()) {
+  if (safeModeRequested.value() && EnterpriseRole::IsLauncher()) {
     if (!IsNonShippingBuild()) {
       Output(
           false,
@@ -5896,7 +5898,7 @@ Maybe<ShouldNotProcessUpdatesReason> ShouldNotProcessUpdates(
   }
   // Don't process updates when launching a Browser from FELT, only Felt should
   // perform that step.
-  if (!is_felt_ui()) {
+  if (!EnterpriseRole::IsLauncher()) {
     return Some(ShouldNotProcessUpdatesReason::FeltOnlyUpdates);
   }
 #  endif
@@ -6504,7 +6506,7 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
   // pre-profile dialog would otherwise hang the task until timeout.
   const bool enterpriseConsoleSetupAllowed = !EnvHasValue("MOZ_AUTOMATION");
   if (gEnterpriseConsoleSetupNeeded && enterpriseConsoleSetupAllowed &&
-      is_felt_ui()
+      EnterpriseRole::IsLauncher()
 #  ifdef MOZ_BACKGROUNDTASKS
       && !BackgroundTasks::IsBackgroundTaskMode()
 #  endif
@@ -6644,7 +6646,7 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
 #if defined(MOZ_ENTERPRISE)
   // Felt UI cannot switch to another profile from the downgrade dialog, so
   // wipe its disposable scratch profile and start fresh.
-  if (is_felt_ui() && compatResult.isDowngrade &&
+  if (EnterpriseRole::IsLauncher() && compatResult.isDowngrade &&
       NS_SUCCEEDED(ResetFeltUIScratchProfile(mProfD, mProfLD))) {
     compatResult = CompatCheckResult{};
   }
@@ -6681,7 +6683,7 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
     // dialog and either deletes/keeps the old profile, then relaunches into a
     // freshly-created encrypted profile.
     if (ec == EncryptionCompatResult::RefuseMigrationRequired) {
-      if (is_felt_ui()) {
+      if (EnterpriseRole::IsLauncher()) {
         nsresult wipeRv = ResetFeltUIScratchProfile(mProfD, mProfLD);
         if (NS_SUCCEEDED(wipeRv)) {
           ec = CheckEncryptionCompatibility(mProfD, prefEnabled);
@@ -6690,7 +6692,7 @@ int XREMain::XRE_mainStartup(bool* aExitFlag) {
               "Felt UI scratch profile wipe failed; falling through to "
               "refusal");
         }
-      } else if (is_felt_browser()) {
+      } else if (EnterpriseRole::IsManagedApplication()) {
         uint32_t decision = 0;
         nsresult handleRv = HandleBrowsingChildEncryptionMismatch(
             mProfD, mProfLD, mProfileSvc, mNativeApp, aExitFlag, &decision);
@@ -7244,7 +7246,7 @@ nsresult XREMain::XRE_mainRun() {
     }
 
 #if defined(MOZ_ENTERPRISE)
-    if (XRE_IsParentProcess() && is_felt_browser()) {
+    if (XRE_IsParentProcess() && EnterpriseRole::IsManagedApplication()) {
       NS_WARNING("Checking for FELT: start thread");
       firefox_felt_connection_start_thread();
 
@@ -7689,14 +7691,14 @@ int XREMain::XRE_main(int argc, char* argv[], const BootstrapConfig& aConfig) {
     // reach a user, only background tasks may start without Felt.
     allowStandaloneLaunch = allowStandaloneLaunch || IsNonShippingBuild();
 
-    if (!allowStandaloneLaunch && !is_felt_ui() && !is_felt_browser()) {
+    if (!allowStandaloneLaunch && !EnterpriseRole::IsManaged()) {
       Output(true,
              "Error: Firefox for Enterprise must be launched from Felt.\n");
       return 1;
     }
 
     NS_WARNING("Checking for FELT");
-    if (is_felt_browser()) {
+    if (EnterpriseRole::IsManagedApplication()) {
       // Felt browser mode requires a valid Felt socket for SSO enforcement
       if (!felt.isSome()) {
         Output(true,

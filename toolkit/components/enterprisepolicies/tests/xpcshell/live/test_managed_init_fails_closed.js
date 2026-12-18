@@ -14,10 +14,13 @@
 // previous session's policies. This guards the whole post-fetch init path, not
 // just the specific null-policy crash the isEmptyObject fix already handles.
 //
-// The error is induced by forcing _updateStatus() to throw; Services.felt is
-// faked to control isFeltBrowser() and to capture any shutdown without actually
+// The error is induced by forcing _updateStatus() to throw; the role is set
+// and Services.felt is faked to capture any shutdown without actually
 // signing the session out.
 
+const { EnterpriseRole } = ChromeUtils.importESModule(
+  "resource://gre/modules/EnterpriseRole.sys.mjs"
+);
 const { sinon } = ChromeUtils.importESModule(
   "resource://testing-common/Sinon.sys.mjs"
 );
@@ -29,13 +32,18 @@ const REMOTE_CONSOLE_POLICIES = {
 const policiesSvc = Services.policies;
 const policiesObs = policiesSvc.QueryInterface(Ci.nsIObserver);
 
-function withFakeFelt(isFeltBrowser, fn) {
+function withFakeFelt(isManagedApplication, fn) {
   const realFelt = Services.felt;
+  const realRole = EnterpriseRole.role;
   let signoutCalled = false;
+  EnterpriseRole.setRoleForTesting(
+    isManagedApplication
+      ? EnterpriseRole.ROLE_MANAGED_APPLICATION
+      : EnterpriseRole.ROLE_LAUNCHERLESS
+  );
   Object.defineProperty(Services, "felt", {
     configurable: true,
     value: {
-      isFeltBrowser: () => isFeltBrowser,
       takeStartupPolicies: () => "",
       performSignout: () => {
         signoutCalled = true;
@@ -45,6 +53,7 @@ function withFakeFelt(isFeltBrowser, fn) {
   try {
     return fn(() => signoutCalled);
   } finally {
+    EnterpriseRole.setRoleForTesting(realRole);
     Object.defineProperty(Services, "felt", {
       configurable: true,
       value: realFelt,

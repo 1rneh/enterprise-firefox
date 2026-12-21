@@ -191,6 +191,62 @@ add_task(async function test_meta_schema_catches_violations() {
   }
 });
 
+// Policies that are explicitly supported live in enterprise builds, i.e. that
+// can be applied, updated and removed at runtime without a restart.
+const LIVE_POLICIES = new Set([
+  "AccessConnector",
+  "BlockAboutConfig",
+  "BlockAboutSupport",
+  "ContentAnalysis",
+  "ContentAnalysisTelemetry",
+  "Cookies",
+  "CrashReportsSubmit",
+  "DataLossPrevention",
+  "DisableDeveloperTools",
+  "ExtensionInstallAllowlist",
+  "ExtensionInstallBlocklist",
+  "ExtensionInstallForcelist",
+  "ExtensionSettings",
+  "HttpsOnlyMode",
+  "Proxy",
+  "SecurityLogging",
+  "SignOut",
+  "SitePolicies",
+  "Sync",
+  "Watermark",
+  "WebsiteFilter",
+]);
+
+// Upstream sets x-restart-required to false for policies without live
+// support, so only policies listed in LIVE_POLICIES may leave it false.
+add_task(async function test_only_allowlisted_policies_are_live() {
+  for (let [policyName, policySchema] of Object.entries(
+    policiesSchema.properties
+  )) {
+    let restartRequired = policySchema["x-restart-required"];
+    if (LIVE_POLICIES.has(policyName)) {
+      Assert.equal(
+        restartRequired,
+        false,
+        `${policyName} is listed in LIVE_POLICIES so it must set x-restart-required to false. Remove it from LIVE_POLICIES if it is no longer live.`
+      );
+    } else {
+      Assert.equal(
+        restartRequired,
+        true,
+        `${policyName} is not explicitly live in enterprise builds: set x-restart-required to true. If it really supports live updates and removal (onRemove), add it to LIVE_POLICIES.`
+      );
+    }
+  }
+
+  for (let policyName of LIVE_POLICIES) {
+    Assert.ok(
+      policiesSchema.properties[policyName],
+      `${policyName} in LIVE_POLICIES must exist in policies-schema.json.`
+    );
+  }
+});
+
 // A live policy (x-restart-required: false) requires an onRemove
 // callback implementation.
 add_task(

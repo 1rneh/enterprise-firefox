@@ -11,6 +11,8 @@ subsuite = "taskgraph"
 
 ["test_decision.py"]
 
+["test_enterprise_test_sets.py"]
+
 ["test_files_changed.py"]
 
 ["test_kind.py"]

@@ -750,16 +750,6 @@ def target_tasks_enterprise_firefox_with_tests(
         ):
             return False
 
-        # Filter out browser-chrome on enterprise builds until the suite is
-        # green.
-        if (
-            test_platform
-            and "enterprise" in test_platform
-            and "test" in task.kind
-            and "browser-chrome" in task.label
-        ):
-            return False
-
         build_platform = task.attributes.get("build_platform")
         test_platform = task.attributes.get("test_platform")
         build_type = task.attributes.get("build_type")

@@ -232,26 +232,25 @@ linux-tests:
     - xpcshell
 
 linux-enterprise-tests:
-    # Same name as the upstream set for this platform, so that this list is
-    # the single place saying what runs on the fork. Commented out suites run
-    # upstream but are not enabled here yet (bug 2107676).
-    # - cppunittest
+    - cppunittest
+    - firefox-ui-functional
+    - gtest
+    - marionette-integration
+    - marionette-unittest
+    - mochitest-browser-a11y
+    - mochitest-browser-chrome
+    - mochitest-browser-media
+    - mochitest-browser-translations
+    - mochitest-chrome
+    - telemetry-tests-client
+    - xpcshell
+
+linux-tests-enterprise:
     - enterprise-end2end-current
     - enterprise-end2end-main
     - enterprise-end2end-minimal
-    # - firefox-ui-functional
-    - gtest
     - marionette-enterprise
-    - marionette-integration
-    # - marionette-unittest
-    # - mochitest-browser-a11y
-    # - mochitest-browser-chrome  # Not green on enterprise builds yet.
-    # - mochitest-browser-media
-    # - mochitest-browser-translations
-    # - mochitest-chrome
     - mochitest-plain
-    # - telemetry-tests-client
-    - xpcshell
 
 linux-2404-tsan-tests:
     - cppunittest
@@ -418,7 +417,7 @@ windows11-25h2-tests-enterprise:
     - gtest
     - marionette-integration
     - marionette-enterprise
-    # - mochitest-browser-chrome  # Not green on enterprise builds yet.
+    - mochitest-browser-chrome
     - mochitest-plain
     - xpcshell
 
@@ -521,7 +520,7 @@ macosx1500-aarch64-tests-enterprise:
     - gtest
     - marionette-integration
     - marionette-enterprise
-    # - mochitest-browser-chrome  # Not green on enterprise builds yet.
+    - mochitest-browser-chrome
     - mochitest-plain
     - xpcshell
 

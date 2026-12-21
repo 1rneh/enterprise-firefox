@@ -644,6 +644,22 @@ ENTERPRISE_FORCED_BUILDS = {
 }
 
 
+# Test suites that run upstream on enterprise builds but are not enabled on the
+# fork yet (bug 2107676). They stay in the task graph so that they can still be
+# selected on try.
+ENTERPRISE_DISABLED_TESTS = {
+    "cppunittest",
+    "firefox-ui-functional",
+    "marionette-unittest",
+    "mochitest-browser-a11y",
+    "mochitest-browser-chrome",
+    "mochitest-browser-media",
+    "mochitest-browser-translations",
+    "mochitest-chrome",
+    "telemetry-tests-client",
+}
+
+
 def is_lint(task):
     treeherder = task.task.get("extra", {}).get("treeherder", {})
     return (
@@ -659,6 +675,14 @@ def is_skipped_android_on_enterprise(task):
     return task.kind not in ENTERPRISE_KEPT_ANDROID_KINDS and not is_lint(task)
 
 
+def is_disabled_test_on_enterprise(task):
+    name = task.attributes.get("unittest_try_name") or ""
+    return any(
+        name == disabled or name.startswith(f"{disabled}-")
+        for disabled in ENTERPRISE_DISABLED_TESTS
+    )
+
+
 def is_skipped_on_enterprise(task):
     if task.kind in ENTERPRISE_SKIPPED_KINDS:
         return True
@@ -670,6 +694,14 @@ def is_skipped_on_enterprise(task):
         return True
 
     test_platform = task.attributes.get("test_platform")
+    if (
+        "test" in task.kind
+        and test_platform
+        and "enterprise" in test_platform
+        and is_disabled_test_on_enterprise(task)
+    ):
+        return True
+
     return bool(
         "test" in task.kind
         and test_platform

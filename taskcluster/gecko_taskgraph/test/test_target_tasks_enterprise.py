@@ -316,6 +316,59 @@ def test_with_tests_skips(monkeypatch, level, task):
     assert _with_tests(monkeypatch, [kept, task], level) == [kept.label]
 
 
+@pytest.mark.parametrize("level", ("1", "3"))
+@pytest.mark.parametrize(
+    "try_name",
+    sorted(target_tasks.ENTERPRISE_DISABLED_TESTS)
+    + ["mochitest-browser-chrome-spi-nw"],
+)
+def test_with_tests_skips_disabled_suites(monkeypatch, level, try_name):
+    platform = "linux2404-64-enterprise/opt"
+    kept = _test_task(
+        "test", platform, "linux64-enterprise/opt", unittest_try_name="xpcshell"
+    )
+    disabled = _test_task(
+        "test",
+        platform,
+        "linux64-enterprise/opt",
+        label=f"test-{platform}-{try_name}",
+        unittest_try_name=try_name,
+    )
+
+    assert _with_tests(monkeypatch, [kept, disabled], level) == [kept.label]
+
+
+def test_with_tests_keeps_disabled_suites_on_other_platforms(monkeypatch):
+    task = _test_task(
+        "test",
+        "linux2404-64/opt",
+        "linux64/opt",
+        unittest_try_name="mochitest-chrome",
+    )
+
+    assert _with_tests(monkeypatch, [task], "3") == [task.label]
+
+
+def test_try_can_still_select_disabled_suites():
+    platform = "linux2404-64-enterprise/opt"
+    task = _test_task(
+        "test",
+        platform,
+        "linux64-enterprise/opt",
+        label=f"test-{platform}-mochitest-chrome",
+        unittest_try_name="mochitest-chrome",
+    )
+    graph = TaskGraph(
+        tasks={task.label: task}, graph=Graph(nodes={task.label}, edges=set())
+    )
+    parameters = {
+        "try_mode": "try_task_config",
+        "try_task_config": {"tasks": [task.label]},
+    }
+
+    assert target_tasks.target_tasks_try(graph, parameters, {}) == [task.label]
+
+
 @pytest.mark.parametrize(
     "task",
     (

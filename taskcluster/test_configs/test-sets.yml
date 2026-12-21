@@ -246,7 +246,7 @@ linux-enterprise-tests:
     - telemetry-tests-client
     - xpcshell
 
-linux-tests-enterprise:
+linux-enterprise-integration-tests:
     - enterprise-end2end-current
     - enterprise-end2end-main
     - enterprise-end2end-minimal

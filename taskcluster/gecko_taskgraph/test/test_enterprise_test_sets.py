@@ -4,10 +4,28 @@
 
 import pytest
 from mozunit import main
+from taskgraph.task import Task
 from taskgraph.util.yaml import load_yaml
 
 from gecko_taskgraph import TEST_CONFIGS
-from gecko_taskgraph.target_tasks import ENTERPRISE_DISABLED_TESTS
+from gecko_taskgraph.target_tasks import (
+    ENTERPRISE_DISABLED_TESTS,
+    is_skipped_on_enterprise,
+)
+
+# What a push to enterprise-firefox runs on every enterprise test platform.
+# Changing a test set, a platform or ENTERPRISE_DISABLED_TESTS has to update
+# this list, so that the change is visible in review and in merges.
+ENTERPRISE_PUSH_SUITES = {
+    "enterprise-end2end-current",
+    "enterprise-end2end-main",
+    "enterprise-end2end-minimal",
+    "gtest",
+    "marionette-enterprise",
+    "marionette-integration",
+    "mochitest-plain",
+    "xpcshell",
+}
 
 
 @pytest.fixture(scope="module")
@@ -48,6 +66,36 @@ def test_disabled_tests_are_enterprise_suites(test_sets, test_platforms):
     }
     unknown = ENTERPRISE_DISABLED_TESTS - enabled
     assert not unknown, f"Disabled tests not in any enterprise test set: {unknown}"
+
+
+def _enterprise_platforms(test_platforms):
+    return sorted(p for p in test_platforms if "enterprise" in p)
+
+
+def test_enterprise_platforms_are_found(test_platforms):
+    assert len(_enterprise_platforms(test_platforms)) == 6
+
+
+def test_suites_run_by_a_push(test_sets, test_platforms):
+    for platform in _enterprise_platforms(test_platforms):
+        names = {
+            name
+            for test_set in test_platforms[platform]["test-sets"]
+            for name in test_sets[test_set]
+        }
+        running = {
+            name
+            for name in names
+            if not is_skipped_on_enterprise(
+                Task(
+                    kind="test",
+                    label=f"test-{platform}-{name}",
+                    attributes={"test_platform": platform, "unittest_try_name": name},
+                    task={},
+                )
+            )
+        }
+        assert running == ENTERPRISE_PUSH_SUITES, platform
 
 
 if __name__ == "__main__":

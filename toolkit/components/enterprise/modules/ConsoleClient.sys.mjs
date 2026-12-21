@@ -4,8 +4,6 @@
 
 const lazy = {};
 
-const FELT_REFRESH_TIMEOUT = 60000;
-
 // Bound a single console request so a stalled server can't wedge the poller.
 const XHR_TIMEOUT_MS = 60000;
 
@@ -23,8 +21,6 @@ ChromeUtils.defineESModuleGetters(lazy, {
   FeltStorage: "moz-src:///toolkit/components/felt/FeltStorage.sys.mjs",
   ForcedQuitHandler:
     "moz-src:///toolkit/components/enterprise/modules/ForcedQuitHandler.sys.mjs",
-  setTimeout: "resource://gre/modules/Timer.sys.mjs",
-  clearTimeout: "resource://gre/modules/Timer.sys.mjs",
 });
 
 ChromeUtils.defineLazyGetter(lazy, "log", () => {
@@ -759,32 +755,17 @@ export const ConsoleClient = {
     // Ask FELT to refresh the token. The refresh will be done asynchronously by Felt,
     // eventually either coming back successfully and resolving the promise
     // or we get logged out / killed by a failure to refresh the token.
-    //
-    // If the timeout fires (Felt did not come back in time and did not log us out),
-    // we reject the promise and log us out ourselves.
-    const { promise, resolve, reject } = Promise.withResolvers();
+    // If Felt or the IPC connection is unresponsive, the Felt IPC keepalive
+    // shuts the browser down.
+    const { promise, resolve } = Promise.withResolvers();
     this._refreshResolve = resolve;
 
-    // If we don't get a response within `FELT_REFRESH_TIMEOUT` (should be 60s),
-    // sign out and quit.
-    const timeoutId = lazy.setTimeout(() => {
+    this._refreshPromise = promise.finally(() => {
+      // nullify (reset) the promise here
+      // and not from outside the async flow
       this._refreshPromise = null;
       this._refreshResolve = null;
-      Services.felt.performSignout();
-      lazy.ForcedQuitHandler.quitIgnoringCanClose();
-      reject(
-        new Error("_refreshSession: Felt failed to respond to re-auth in time.")
-      );
-    }, FELT_REFRESH_TIMEOUT);
-
-    this._refreshPromise = promise
-      .then(() => lazy.clearTimeout(timeoutId))
-      .finally(() => {
-        // nullify (reset) the promise here
-        // and not from outside the async flow
-        this._refreshPromise = null;
-        this._refreshResolve = null;
-      });
+    });
 
     // Kick off the actual refresh
     Services.felt.refreshTokens();

@@ -8,7 +8,8 @@ use nserror::{
 use nsstring::nsString;
 use std::cell::RefCell;
 use std::ffi::{c_char, CStr, CString};
-use std::sync::{atomic::AtomicBool, atomic::Ordering, Arc, Mutex};
+use std::sync::{atomic::AtomicBool, atomic::Ordering, mpsc, Arc, Mutex};
+use std::time::Duration;
 use xpcom::interfaces::{nsIObserver, nsIObserverService, nsISupports};
 use xpcom::RefPtr;
 
@@ -63,6 +64,41 @@ fn handle_receive_event(
             None
         }
         Ok(event) => Some(event),
+    }
+}
+
+const KEEPALIVE_INTERVAL: Duration = Duration::from_secs(10);
+const KEEPALIVE_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Pings felt every `interval` and shuts the browser down if felt does not
+/// answer within `timeout`, which covers a felt or an IPC channel that is wedged
+/// without having been closed. Returns once the browser is shutting down or
+/// disconnected.
+fn run_keepalive(
+    tx: &Mutex<Option<ipc_channel::ipc::IpcSender<FeltMessage>>>,
+    pong_rx: &mpsc::Receiver<()>,
+    interval: Duration,
+    timeout: Duration,
+) {
+    loop {
+        std::thread::sleep(interval);
+        if is_managed_app_shutdown_requested() {
+            return;
+        }
+        while pong_rx.try_recv().is_ok() {}
+        let sent = match &*tx.lock().expect("Could not lock sender") {
+            Some(sender) => sender.send(FeltMessage::Ping).is_ok(),
+            None => return,
+        };
+        if !sent {
+            shutdown_browser_on_disconnect(tx);
+            return;
+        }
+        if pong_rx.recv_timeout(timeout).is_err() {
+            error!("FELT IPC keepalive got no answer within {:?}", timeout);
+            shutdown_browser_on_disconnect(tx);
+            return;
+        }
     }
 }
 
@@ -496,6 +532,7 @@ impl FeltClientThread {
 
         let barrier = self.startup_ready.clone();
         let profile_ready_internal = profile_ready.clone();
+        let (pong_tx, pong_rx) = mpsc::channel::<()>();
 
         // Clone the tx: one for the background thread to signal existing,
         // one for us to immediately notify Felt is ready (to receive URLs etc),
@@ -505,6 +542,21 @@ impl FeltClientThread {
         let rx_for_thread = client.rx.take();
         let tx_for_thread = client.tx.clone();
         drop(client);
+
+        let tx_for_keepalive = tx_for_thread.clone();
+        if let Err(err) = std::thread::Builder::new()
+            .name("felt_keepalive".into())
+            .spawn(move || {
+                run_keepalive(
+                    &tx_for_keepalive,
+                    &pong_rx,
+                    KEEPALIVE_INTERVAL,
+                    KEEPALIVE_TIMEOUT,
+                )
+            })
+        {
+            error!("FeltClientThread::start_thread(): keepalive thread error: {}", err);
+        }
 
         trace!("FeltClientThread::start_thread(): started thread: build runnable");
         let _ = moz_task::RunnableBuilder::new("felt_client::ipc_loop", move || {
@@ -593,6 +645,9 @@ impl FeltClientThread {
                                     if let Ok(mut policies) = utils::STARTUP_POLICIES.lock() {
                                         *policies = Some(json);
                                     }
+                                },
+                                Ok(FeltMessage::Pong) => {
+                                    let _ = pong_tx.send(());
                                 },
                                 Ok(FeltMessage::Shutdown) => {
                                     trace!("FeltClientThread::felt_client::ipc_loop(): Shutdown");
@@ -902,6 +957,51 @@ mod tests {
         .is_none());
         assert!(client.tx.lock().unwrap().is_none());
         assert!(!is_managed_app_shutdown_requested());
+        assert_eq!(SHUTDOWN_REQUESTS.load(Ordering::Acquire), 0);
+    }
+
+    #[test]
+    fn keepalive_without_pong_requests_shutdown() {
+        let _guard = reset_shutdown_state();
+        let (client, rx) = connected_client();
+        let (_pong_tx, pong_rx) = mpsc::channel::<()>();
+
+        run_keepalive(
+            &client.ipc_client.borrow().tx,
+            &pong_rx,
+            Duration::from_millis(1),
+            Duration::from_millis(50),
+        );
+
+        assert!(matches!(rx.recv().unwrap(), FeltMessage::Ping));
+        assert!(client.is_disconnected());
+        assert_eq!(SHUTDOWN_REQUESTS.load(Ordering::Acquire), 1);
+    }
+
+    #[test]
+    fn keepalive_with_pong_keeps_running_until_shutdown() {
+        let _guard = reset_shutdown_state();
+        let (client, rx) = connected_client();
+        let (pong_tx, pong_rx) = mpsc::channel::<()>();
+        let responder = thread::spawn(move || {
+            for i in 0..3 {
+                assert!(matches!(rx.recv().unwrap(), FeltMessage::Ping));
+                if i == 2 {
+                    MANAGED_APP_SHUTDOWN_REQUESTED.store(true, Ordering::Release);
+                }
+                pong_tx.send(()).unwrap();
+            }
+        });
+
+        run_keepalive(
+            &client.ipc_client.borrow().tx,
+            &pong_rx,
+            Duration::from_millis(1),
+            Duration::from_secs(5),
+        );
+        responder.join().unwrap();
+
+        assert!(!client.is_disconnected());
         assert_eq!(SHUTDOWN_REQUESTS.load(Ordering::Acquire), 0);
     }
 

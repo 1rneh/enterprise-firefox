@@ -545,6 +545,7 @@ impl FeltXPCOM {
             trace!("FeltServerThread::start_thread(): felt_server thread error");
         }) {
             let rx_clone = self.rx.take();
+            let tx_pong = self.tx.borrow().clone();
             let _ = moz_task::RunnableBuilder::new("felt_server::ipc_loop", move || {
                 trace!("FeltServerThread::start_thread(): felt_server thread runnable");
                 if let Some(rx) = rx_clone {
@@ -591,6 +592,13 @@ impl FeltXPCOM {
                                     "expires_at": expires_at,
                                 }).to_string();
                                 crate::utils::notify_observers_with_payload("felt-firefox-tokens".to_string(), Some(payload));
+                            },
+                            Ok(FeltMessage::Ping) => {
+                                if let Some(tx) = &tx_pong {
+                                    if let Err(err) = tx.send(FeltMessage::Pong) {
+                                        trace!("FeltServerThread::felt_server::ipc_loop(): Pong send error {}", err);
+                                    }
+                                }
                             },
                             Ok(FeltMessage::CheckForUpdates) => {
                                 crate::utils::notify_observers("felt-firefox-check-for-updates".to_string());

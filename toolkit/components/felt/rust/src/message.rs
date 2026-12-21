@@ -83,6 +83,9 @@ pub enum FeltMessage {
     /// the browser does not need to reach the console before local policies
     /// such as Proxy or SecurityDevices are applied. Sent ahead of `StartupReady`.
     StartupPolicies(String),
+    /// Keepalive sent periodically by the browser; felt answers with `Pong`.
+    Ping,
+    Pong,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -91,4 +94,4 @@ pub enum FocusHint {
     Timestamp(u32),
 }
 
-pub const FELT_IPC_VERSION: u32 = 17;
+pub const FELT_IPC_VERSION: u32 = 18;
